@@ -103,9 +103,11 @@ function DotsBoardWidget:onTap(_, ges)
     return true
 end
 
-function DotsBoardWidget:refresh()
+-- `parent` is the screen: UIManager repaints top-level widgets only, so
+-- marking the board itself dirty would refresh the old pixels.
+function DotsBoardWidget:refresh(parent)
     local rect = self.paint_rect
-    UIManager:setDirty(self, function()
+    UIManager:setDirty(parent or self, function()
         return "ui", Geom:new{ x = rect.x, y = rect.y, w = rect.w, h = rect.h }
     end)
 end
@@ -127,6 +129,8 @@ function DotsBoardWidget:_paintEdge(bb, x, y, e, style)
     local board = self.board
     local kind, r, c = board:edgeInfo(e)
     local x1, y1 = self:_dotXY(r, c)
+    -- Display setting: thick lines (game_display.lua, loaded by the screen).
+    local line_w = require("game_display").lineWidth(self.line_w)
     local w, h
     if kind == "h" then
         w, h = self.cell, 0
@@ -135,7 +139,7 @@ function DotsBoardWidget:_paintEdge(bb, x, y, e, style)
     end
     if style == "free" then
         -- A thin grey guide, centred on where the line would go.
-        local t = math.max(1, math.floor(self.line_w / 3))
+        local t = math.max(1, math.floor(line_w / 3))
         bb:paintRect(x + x1 - (h > 0 and math.floor(t / 2) or 0),
                      y + y1 - (w > 0 and math.floor(t / 2) or 0),
                      w > 0 and w or t, h > 0 and h or t, C_FREE)
@@ -143,7 +147,7 @@ function DotsBoardWidget:_paintEdge(bb, x, y, e, style)
     end
     if style == "suggest" then
         -- Dashed and thick: a line that is not there yet.
-        local t = math.max(2, math.floor(self.line_w * 1.6))
+        local t = math.max(2, math.floor(line_w * 1.6))
         local half = math.floor(t / 2)
         local len = w > 0 and w or h
         local inset = self.dot_r + 2
@@ -160,7 +164,7 @@ function DotsBoardWidget:_paintEdge(bb, x, y, e, style)
         end
         return
     end
-    local t = self.line_w
+    local t = line_w
     local half = math.floor(t / 2)
     if style == "recent" then t = math.floor(t * 1.6); half = math.floor(t / 2) end
     bb:paintRect(x + x1 - half, y + y1 - half, (w > 0 and w or 0) + t, (h > 0 and h or 0) + t, C_LINE)

@@ -181,7 +181,7 @@ function DotsScreen:onEdgeAction(e)
     if result == "drawn" or result == "invalid" or result == "over" then return end
     self:clearSuggestion()
 
-    self.board_widget:refresh()
+    self.board_widget:refresh(self)
     self.plugin:saveState(self:serializeState())
     self:updateStatus()
 
@@ -211,7 +211,7 @@ function DotsScreen:triggerAI()
             if not e then break end
             result = board:play(e)
         end
-        self.board_widget:refresh()
+        self.board_widget:refresh(self)
         self.plugin:saveState(self:serializeState())
         self:updateStatus()
         if result == "won" then self:onGameEnd() end
@@ -243,7 +243,7 @@ function DotsScreen:onUndo()
     else
         board:undo()
     end
-    self.board_widget:refresh()
+    self.board_widget:refresh(self)
     self.plugin:saveState(self:serializeState())
     self:updateStatus()
 end
