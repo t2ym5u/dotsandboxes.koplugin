@@ -103,6 +103,10 @@ function DotsScreen:buildLayout()
             { text = self:_diffLabel(),      callback = function() self:openDifficultyMenu() end },
             { text = self:_playersLabel(),   callback = function() self:openPlayersMenu() end },
         }
+        -- Only on the human's turn against the AI, right after "New game".
+        if self:canSuggest() then
+            table.insert(items, 2, { text = _("Suggest a move"), callback = function() self:onSuggest() end })
+        end
         if self.plugin:getSetting("players", 1) == 1 then
             items[#items + 1] = { text = self:_playAsLabel(), callback = function() self:openPlayAsMenu() end }
         end
@@ -125,6 +129,7 @@ function DotsScreen:buildLayout()
     local budget_w, budget_h = self:getBoardBudget(title_bar, controls)
     self.board_widget = DotsBoardWidget:new{
         board        = self.board,
+        suggestion   = self.suggestion,
         size         = math.min(budget_w, budget_h) - 2 * frame_pad,
         onEdgeAction = function(e) self:onEdgeAction(e) end,
     }
@@ -174,6 +179,7 @@ function DotsScreen:onEdgeAction(e)
 
     local result = board:play(e)
     if result == "drawn" or result == "invalid" or result == "over" then return end
+    self:clearSuggestion()
 
     self.board_widget:refresh()
     self.plugin:saveState(self:serializeState())
@@ -219,6 +225,9 @@ function DotsScreen:onUndo()
     local board = self.board
     if board.status ~= "playing" or self.ai_pending then return end
     if #board.history == 0 then return end
+    -- A suggestion still being worked out belongs to the position undone.
+    self:cancelScheduled()
+    self:clearSuggestion()
     if self.plugin:getSetting("players", 1) == 1 then
         local human = self:_humanColor()
         -- Nothing of the player's to take back (the computer opened).
@@ -240,11 +249,60 @@ function DotsScreen:onUndo()
 end
 
 -- ---------------------------------------------------------------------------
+-- Suggest a move (1-player mode, on the human's turn)
+--
+-- The Hard engine picks the line for the human's side, ties broken by the
+-- first one rather than at random, so a suggestion never takes longer than
+-- the computer's own Hard move (its node and CPU-time budgets). Deferred like
+-- the computer's turn; the board widget dashes the line without drawing it,
+-- and the next line, undo or new game clears it.
+-- ---------------------------------------------------------------------------
+
+local function firstChoice() return 1 end
+
+function DotsScreen:canSuggest()
+    return self.plugin:getSetting("players", 1) == 1
+        and self.board.status == "playing"
+        and not self:_isAITurn() and not self.ai_pending
+end
+
+-- Drops the mark and any suggestion still being worked out.
+function DotsScreen:clearSuggestion()
+    self._suggest_seq = (self._suggest_seq or 0) + 1
+    self.suggestion = nil
+    if self.board_widget then self.board_widget.suggestion = nil end
+end
+
+function DotsScreen:onSuggest()
+    if not self:canSuggest() then return end
+    self:clearSuggestion()
+    local seq = self._suggest_seq
+    self:updateStatus(_("Thinking…"))
+    self:schedule(0.05, function()
+        if seq == self._suggest_seq then self:showSuggestion() end
+    end)
+end
+
+function DotsScreen:findSuggestion()
+    return DotsAI.chooseMove(self.board, "hard", firstChoice)
+end
+
+function DotsScreen:showSuggestion()
+    local e = self:canSuggest() and self:findSuggestion()
+    if e then
+        self.suggestion = e
+        self.board_widget.suggestion = e
+    end
+    self:updateStatus()
+end
+
+-- ---------------------------------------------------------------------------
 -- New game / end
 -- ---------------------------------------------------------------------------
 
 function DotsScreen:onNewGame()
     self:cancelScheduled()  -- an AI move still pending belongs to the old game
+    self:clearSuggestion()
     self.ai_pending = false
     self.board = DotsBoard:new{ n = self.plugin:getSetting("size", DotsBoard.DEFAULT_SIZE) }
     self.plugin:saveState(self.board:serialize())
@@ -280,6 +338,8 @@ function DotsScreen:_colorName(p)
 end
 
 function DotsScreen:updateStatus(msg)
+    -- Any line clears the suggestion first, so this lasts until the next one.
+    if not msg and self.suggestion then msg = _("Suggested move highlighted") end
     local board = self.board
     local status
     if msg then

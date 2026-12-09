@@ -15,4 +15,7 @@ return {
     ["Play as"]                             = { fr = "Jouez avec", es = "Jugar como", de = "Spielen als" },
     ["Play as: %1"]                         = { fr = "Vous jouez : %1", es = "Juegas con: %1", de = "Du spielst: %1" },
     ["Size"]                                = { fr = "Taille", es = "Tamaño", de = "Größe" },
+    ["Suggest a move"] = { fr = "Suggérer un coup", es = "Sugerir una jugada", de = "Zug vorschlagen" },
+    ["Thinking…"] = { fr = "Réflexion…", es = "Pensando…", de = "Denke nach…" },
+    ["Suggested move highlighted"] = { fr = "Coup suggéré en surbrillance", es = "Jugada sugerida resaltada", de = "Vorgeschlagener Zug hervorgehoben" },
 }

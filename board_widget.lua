@@ -32,6 +32,7 @@ local C_BOX_EDGE  = Blitbuffer.COLOR_BLACK
 
 local DotsBoardWidget = InputContainer:extend{
     board        = nil,
+    suggestion   = nil,   -- edge marked by "Suggest a move", not drawn
     onEdgeAction = nil,   -- callback(edge)
     size         = 300,
 }
@@ -140,6 +141,25 @@ function DotsBoardWidget:_paintEdge(bb, x, y, e, style)
                      w > 0 and w or t, h > 0 and h or t, C_FREE)
         return
     end
+    if style == "suggest" then
+        -- Dashed and thick: a line that is not there yet.
+        local t = math.max(2, math.floor(self.line_w * 1.6))
+        local half = math.floor(t / 2)
+        local len = w > 0 and w or h
+        local inset = self.dot_r + 2
+        local dash = math.max(3, math.floor((len - 2 * inset) / 5))
+        local pos = inset
+        while pos < len - inset do
+            local seg = math.min(dash, len - inset - pos)
+            if w > 0 then
+                bb:paintRect(x + x1 + pos, y + y1 - half, seg, t, C_LINE)
+            else
+                bb:paintRect(x + x1 - half, y + y1 + pos, t, seg, C_LINE)
+            end
+            pos = pos + 2 * dash
+        end
+        return
+    end
     local t = self.line_w
     local half = math.floor(t / 2)
     if style == "recent" then t = math.floor(t * 1.6); half = math.floor(t / 2) end
@@ -194,6 +214,10 @@ function DotsBoardWidget:paintTo(bb, x, y)
             self:_paintEdge(bb, x, y, e, recent[e] and "recent" or "drawn")
         end
     end
+
+    -- The suggested line, over its grey guide.
+    local sug = self.suggestion
+    if sug and board.drawn[sug] == 0 then self:_paintEdge(bb, x, y, sug, "suggest") end
 
     -- Dots on top.
     for i = 1, n + 1 do

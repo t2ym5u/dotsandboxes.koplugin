@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.0] - 2026-12-09
+
+### Added
+- "Suggest a move" in the menu, against the computer on your turn: the
+  Hard engine picks your best line (no longer than its own Hard move) and
+  dashes it on the board without drawing it. The next line, undo or new
+  game clears it.
+
+### Changed
+- Picks up game-common 1.24.0: the shared Display setting (larger text,
+  thicker grid lines, landscape controls on the left), Records and Daily
+  Challenge solves, board zoom where cells are small.
+
+
 ## [1.1.10] - 2026-12-09
 
 ### Changed
